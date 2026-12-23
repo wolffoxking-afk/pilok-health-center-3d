@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>โมเดล 3 มิติ อาคารต่อเติม รพ.สต.</title>
+<meta name="claude:search" content="โมเดล 3 มิติเต็มหลังของ รพ.สต. หลังปรับปรุงและต่อเติม มีหลังคา ภายนอก ลานจอดรถ และทางวน กดเปิดหลังคาดูห้องทุกห้องพร้อมเฟอร์นิเจอร์ได้ เป็นแบบร่างเบื้องต้น">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--sky:light-dark(#cfe3ef,#16222d);--low:light-dark(#eef4ee,#243126);--ink:light-dark(#1b2730,#eef3f6);--panel:light-dark(#ffffff,#1d2a34);--rule:light-dark(#c9d4da,#3a4a56);--on:light-dark(#4a2a1a,#d9b58c);--onink:light-dark(#ffffff,#1b1410)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:linear-gradient(var(--sky),var(--low));color:var(--ink);font:16px/1.5 Anuphan,"Noto Sans Thai",sans-serif;overflow:hidden}
+@media (max-width:700px){#labels div.s{font-size:11px;padding:0 3px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body.night{background:linear-gradient(#0b1422,#1a2536)}
+canvas{display:block;touch-action:none}
+#stage{position:fixed;inset:0}
+header{position:fixed;left:0;right:0;top:0;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--rule);pointer-events:none}
+h1{margin:0;font-size:clamp(20px,5vw,30px);line-height:1.25;font-weight:600}
+header p{margin:2px 0 0;font-size:14px}
+#labels div{position:absolute;left:0;top:0;padding:2px 8px;background:var(--panel);color:var(--ink);border-radius:4px;font-size:13px;font-weight:500;line-height:1.35;white-space:nowrap;text-align:center;pointer-events:none}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));display:grid;gap:8px;justify-items:center}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{min-height:44px;padding:0 14px;border:1px solid var(--rule);border-radius:8px;background:var(--panel);color:var(--ink);font:500 15px/1 Anuphan,"Noto Sans Thai",sans-serif;cursor:pointer}
+button[aria-pressed=true]{background:var(--on);color:var(--onink);border-color:var(--on)}
+@media (max-width:700px){button{padding:0 10px;font-size:14px;flex:none}.row{gap:6px}#views{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;max-width:100%;padding-bottom:4px}}
+button[hidden]{display:none}
+button:focus-visible{outline:3px solid #2f7fb8;outline-offset:2px}
+header p{color:var(--ink)}
+#labels div.tap{pointer-events:auto;cursor:pointer;border:1px solid var(--on)}
+#labels div.tap:focus-visible{outline:3px solid #2f7fb8}
+#info{position:fixed;right:16px;top:104px;width:300px;max-height:calc(100% - 250px);display:flex;flex-direction:column;padding:14px 16px;background:var(--panel);border:1px solid var(--rule);border-radius:10px}
+#info[hidden]{display:none}
+#info h2{margin:0 64px 0 0;font-size:19px;line-height:1.3;font-weight:600}
+#info p{margin:2px 0 0;font-size:14px}
+#info ul{margin:8px 0 0;padding-left:20px;overflow:auto;font-size:15px;line-height:1.55}
+#info li.std{font-weight:600}
+#info-note{padding-top:8px}
+#info-close{position:absolute;right:8px;top:8px}
+@media (max-width:700px){#info{left:12px;right:12px;width:auto;top:auto;bottom:calc(122px + env(safe-area-inset-bottom,0px));max-height:34%;padding:10px 14px}#info ul{font-size:14px;margin-top:4px}}
+#ekey{position:fixed;left:12px;top:92px;margin:0;padding:8px 12px;list-style:none;background:var(--panel);border:1px solid var(--rule);border-radius:8px;font-size:14px;pointer-events:none}
+#ekey[hidden]{display:none}
+#ekey li{display:flex;align-items:center;gap:8px}
+#ekey i{width:14px;height:14px;border-radius:3px;flex:none}
+@media (max-width:700px){#ekey{font-size:12px;padding:6px 8px;top:112px}}
+#sheet{position:fixed;inset:0;overflow:auto;padding:104px 20px 90px;background:#fff;color:#1b2730;color-scheme:light}
+#sheet[hidden],.row[hidden]{display:none}
+#sheet .plan{overflow-x:auto}
+#sheet .plan svg{display:block;width:100%;min-width:900px;max-width:1320px;height:auto;margin:0 auto;font-family:Anuphan,"Noto Sans Thai",sans-serif}
+#sheet h3{margin:20px 0 8px;font-size:18px;font-weight:600}
+#sheet .key{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:4px 20px;font-size:15px}
+#sheet .key li{display:flex;align-items:center;gap:8px}
+#sheet .key svg{flex:none}
+#sheet .key b{margin-left:auto;font-weight:600}
+#sheet .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:0 32px;align-items:start}
+#sheet table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+#sheet th,#sheet td{padding:4px 6px;border-bottom:1px solid #d5dde1;text-align:left;vertical-align:top}
+#sheet th{font-weight:600}
+#sheet p{max-width:70ch;font-size:14px}
+header,#bar{z-index:2}
+body.paper #bar{background:#fff;border-top:1px solid #c9d4da;padding-top:8px}
+button:disabled{opacity:.45;cursor:default}
+#msg{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;font-size:17px}
+#site{display:flex;flex-wrap:wrap;gap:4px 18px;pointer-events:auto}#site a{display:inline-flex;align-items:center;min-height:36px;color:inherit;font-size:15px;font-weight:500;text-underline-offset:3px}#site a:focus-visible{outline:3px solid #2f7fb8;outline-offset:2px}@media (min-width:701px){#site{position:absolute;right:16px;top:50%;transform:translateY(-50%)}}
+</style>
+</head>
+<body>
+<div id="stage" role="img" aria-label="แปลน 3 มิติของอาคาร หมุนดูได้"></div>
+<div id="labels"></div>
+<header>
+<h1>รพ.สต. หลังต่อเติม แบบ 3 มิติเต็มหลัง</h1>
+<p>ลากเพื่อหมุน สองนิ้วเพื่อซูม กดผังห้อง แล้วแตะชื่อห้องเพื่อดูของในห้อง (แบบร่าง ห้ามใช้ก่อสร้าง)</p>
+<nav id="site"><a href="../">หน้าแรก</a><a href="../before/">ดูอาคารเดิม</a></nav>
+</header>
+<section id="info" hidden aria-live="polite">
+<button id="info-close" aria-label="ปิดรายการ">ปิด</button>
+<h2 id="info-name"></h2>
+<p id="info-size"></p>
+<ul id="info-list"></ul>
+<p id="info-note">ตัวหนา คือรายการที่คู่มือมาตรฐานหน่วยบริการปฐมภูมิ 2568–2570 พูดถึง</p>
+</section>
+<ul id="ekey" hidden><li><i style="background:#ffe08a"></i>ดวงไฟ</li><li><i style="background:#c62828"></i>ปลั๊กมีแบตสำรอง</li><li><i style="background:#1f5fae"></i>ปลั๊กไฟปกติ</li><li><i style="background:#c75b00"></i>ปลั๊กแยกวงจร</li><li><i style="background:#1b7f45"></i>สวิตช์</li><li><i style="background:#5bc0d8"></i>แอร์</li><li><i style="background:#6a3fa0"></i>รางสายหลัก สายแลน</li></ul>
+<section id="sheet" hidden aria-label="แปลนไฟฟ้า"></section>
+<div id="msg">กำลังโหลดแปลน</div>
+<div id="bar">
+<div class="row" id="views"></div>
+<div class="row">
+<button id="roof" aria-pressed="false">เปิดหลังคา</button>
+<button id="names" aria-pressed="true">ป้ายชื่อ</button>
+<button id="tall" aria-pressed="false">ผนังเต็มความสูง</button>
+<button id="night" aria-pressed="false">กลางคืน</button>
+<button id="wires" aria-pressed="false">จุดไฟฟ้า</button>
+<button id="esheet" aria-pressed="false">แปลนไฟฟ้า</button>
+</div>
+</div>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js","three/addons/":"../vendor/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {boxes, slopes, rooms, faces, shell, trees, land, info, lamps, elec, esheet} from './plan.js';
+
+const $ = id => document.getElementById(id);
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: false});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 0.86;
+$('stage').append(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.42;
+const cam = new THREE.PerspectiveCamera(32, 1, 1, 400);
+const ctl = new OrbitControls(cam, renderer.domElement);
+ctl.enableDamping = true;
+ctl.maxPolarAngle = 1.5;
+ctl.minDistance = 5;
+ctl.maxDistance = 170;
+
+const sun = new THREE.DirectionalLight(0xfff1df, 2.3);
+sun.position.set(-4, 34, 22);
+sun.target.position.set(10, 0, 0);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.06;
+Object.assign(sun.shadow.camera, {left: -44, right: 48, top: 44, bottom: -44, near: 1, far: 130});
+const sky = new THREE.HemisphereLight(0xe4f0ff, 0x9a9684, 0.6);
+scene.add(sun, sun.target, sky);
+
+// Plan axes are x across the front, y toward the back, z up. Here: x, y up, z toward the front.
+const mats = {};
+const mat = c => mats[c] ??= c === 'lamp'
+  ? new THREE.MeshStandardMaterial({color: 0xfff3c4, emissive: 0xffdf8a, emissiveIntensity: 0.5})
+  : c === 'frost'
+  ? new THREE.MeshStandardMaterial({color: 0xe6f1f4, transparent: true, opacity: 0.86, roughness: 0.95})
+  : c === 'glass'
+  ? new THREE.MeshStandardMaterial({color: 0x9fd0e6, transparent: true, opacity: 0.38, roughness: 0.1, depthWrite: false})
+  : new THREE.MeshStandardMaterial({color: c, roughness: 0.82});
+const cube = new THREE.BoxGeometry(1, 1, 1), upper = new THREE.Group(), groups = {};
+for (const b of boxes) (groups[b[6] + '|' + b[7]] ??= []).push(b);
+const m4 = new THREE.Matrix4();
+for (const [key, list] of Object.entries(groups)) {
+  const [color, tag] = key.split('|');
+  const mesh = new THREE.InstancedMesh(cube, mat(color), list.length);
+  list.forEach((b, i) => {
+    m4.makeScale(b[1] - b[0], b[5] - b[4], b[3] - b[2]).setPosition((b[0] + b[1]) / 2, (b[4] + b[5]) / 2, -(b[2] + b[3]) / 2);
+    mesh.setMatrixAt(i, m4);
+  });
+  mesh.castShadow = color !== 'glass';
+  mesh.receiveShadow = color !== 'glass';
+  (tag === '1' ? upper : scene).add(mesh);
+}
+scene.add(upper);
+
+function solid(points, color, depth, turn) {
+  const s = new THREE.Shape(points.map(p => new THREE.Vector2(...p)));
+  const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, {depth, bevelEnabled: false}), mat(color));
+  turn(m); m.castShadow = m.receiveShadow = true; scene.add(m);
+}
+const post = (x, y, z) => { const m = new THREE.Mesh(cube, mat('#7b8a90')); m.scale.set(0.04, 0.9, 0.04); m.position.set(x, z + 0.45, -y); m.castShadow = true; scene.add(m); };
+for (const s of slopes) {
+  if (s[6] === 'r') {
+    const [x0, y0, z0, x1, y1, z1] = s, a = new THREE.Vector3(x0, z0, -y0), b = new THREE.Vector3(x1, z1, -y1), n = Math.max(1, Math.round(a.distanceTo(b) / 1.5));
+    for (let i = 0; i <= n; i++) post(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, z0 + (z1 - z0) * i / n);
+    for (const h of [0.45, 0.9]) {
+      const bar = new THREE.Mesh(cube, mat('#7b8a90'));
+      bar.position.copy(a).lerp(b, 0.5).add(new THREE.Vector3(0, h, 0));
+      bar.scale.set(0.04, 0.04, a.distanceTo(b));
+      bar.lookAt(b.clone().add(new THREE.Vector3(0, h, 0)));
+      bar.castShadow = true; scene.add(bar);
+    }
+  } else if (s[6] === 'y') solid([[-s[2], s[4]], [-s[3], s[5]], [-s[3], -2.2], [-s[2], -2.2]], '#c9c8c0', s[1] - s[0], m => { m.rotation.y = -Math.PI / 2; m.position.x = s[1]; });
+  else solid([[s[0], s[4]], [s[1], s[5]], [s[1], -2.2], [s[0], -2.2]], '#c9c8c0', 1.5, m => { m.position.z = 10.5; });
+}
+// Ground, roads and markings: triangles per colour in plan axes.
+function triangles(set, parent, cast) {
+  for (const [color, list] of Object.entries(set)) {
+    const at = new Float32Array(list.length);
+    for (let i = 0; i < list.length; i += 3) { at[i] = list[i]; at[i + 1] = list[i + 2]; at[i + 2] = -list[i + 1]; }
+    // Turn every triangle that faces down the right way up.
+    if (!cast) for (let i = 0; i < at.length; i += 9)
+      if ((at[i + 5] - at[i + 2]) * (at[i + 6] - at[i]) - (at[i + 3] - at[i]) * (at[i + 8] - at[i + 2]) < 0)
+        for (let k = 3; k < 6; k++) [at[i + k], at[i + k + 3]] = [at[i + k + 3], at[i + k]];
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(at, 3));
+    g.computeVertexNormals();
+    const clear = color === 'glass';
+    const m = new THREE.Mesh(g, clear
+      ? new THREE.MeshStandardMaterial({color: 0x7fb4cc, roughness: 0.06, metalness: 0.25, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false})
+      : new THREE.MeshStandardMaterial({color, roughness: cast && color === '#a7b2ba' ? 0.45 : 0.9, metalness: cast && color === '#a7b2ba' ? 0.35 : 0, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide}));
+    m.receiveShadow = !clear;
+    m.castShadow = cast && !clear;
+    parent.add(m);
+  }
+}
+{ // ground heights on a one metre grid
+  const p = (i, j) => [land.x + i, land.y + j, land.z[j * land.nx + i]], out = faces['#93a86e'] = [];
+  for (let j = 0; j < land.ny - 1; j++) for (let i = 0; i < land.nx - 1; i++)
+    out.push(...p(i, j), ...p(i + 1, j), ...p(i + 1, j + 1), ...p(i, j), ...p(i + 1, j + 1), ...p(i, j + 1));
+}
+triangles(faces, scene, false);
+const roof = new THREE.Group();
+triangles(shell, roof, true);
+{ // name over the entrance
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = 1536; c.height = 128;
+  x.fillStyle = '#5a3726'; x.fillRect(0, 0, 1536, 128);
+  x.fillStyle = '#fff'; x.font = '600 84px Anuphan, "Noto Sans Thai", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText('โรงพยาบาลส่งเสริมสุขภาพตำบล', 768, 70, 1480);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 0.375), new THREE.MeshBasicMaterial({map: t}));
+  sign.position.set(9, 1.82, 12.365); roof.add(sign);
+}
+scene.add(roof);
+// signs over the two doors on the drive side
+for (const [text, color, wide, z] of [['ทางออก', '#1f8a4c', 0.8, 0.75], ['ฉุกเฉิน', '#c62828', 1.3, 2.65]]) {
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = Math.round(wide * 480); c.height = 168;
+  x.fillStyle = color; x.fillRect(0, 0, c.width, 168);
+  x.fillStyle = '#fff'; x.font = '600 104px Anuphan, "Noto Sans Thai", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(text, c.width / 2, 94, c.width - 30);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(wide, 0.35), new THREE.MeshBasicMaterial({map: t}));
+  sign.rotation.y = Math.PI / 2; sign.position.set(18.19, 2.35, z); upper.add(sign);
+}
+{ // exit sign inside the hall, over the new opening beside the pharmacy
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = 384; c.height = 168;
+  x.fillStyle = '#1f8a4c'; x.fillRect(0, 0, 384, 168);
+  x.fillStyle = '#fff'; x.font = '600 104px Anuphan, "Noto Sans Thai", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText('ทางออก', 192, 94, 354);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.35), new THREE.MeshBasicMaterial({map: t}));
+  sign.rotation.y = Math.PI; sign.position.set(13.15, 2.355, -0.15); upper.add(sign);
+}
+{ // wheelchair ramp sign on the edge of the front roof
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = 1056; c.height = 192;
+  x.fillStyle = '#1f5fae'; x.fillRect(0, 0, 1056, 192);
+  x.fillStyle = '#fff'; x.font = '600 112px Anuphan, "Noto Sans Thai", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText('ทางลาดรถเข็น  \u2192', 528, 106, 1000);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.4), new THREE.MeshBasicMaterial({map: t}));
+  sign.position.set(14, 1.6, 11.62); roof.add(sign);
+}
+{ // drop-off sign on the side wall, and the words on the ground
+  const board = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle'; draw(x); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  const F = 'px Anuphan, "Noto Sans Thai", sans-serif';
+  const a = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.1), new THREE.MeshBasicMaterial({map: board(1440, 440, x => {
+    x.fillStyle = '#1f5fae'; x.fillRect(0, 0, 1440, 440); x.fillStyle = '#fff';
+    x.font = '600 150' + F; x.fillText('จุดรับ-ส่งผู้ป่วย ผู้พิการ', 720, 110, 1360);
+    x.font = '600 112' + F; x.fillText('ผู้ใช้รถเข็นลงตรงนี้', 720, 275, 1300);
+    x.font = '500 72' + F; x.fillText('ลงทะเบียนด้านในได้เลย  ·  ห้ามจอดแช่', 720, 385, 1300);
+  })}));
+  for (const [px, py, pz, r, one, two] of [[46.724, -1.861, 7.044, 0.4434, 'ผู้ใช้รถเข็น ลงที่จุดรับ-ส่งลานบน', 'ขับขึ้นไปข้างหน้า ↑'],[12.950, 0.130, 13.200, 0.0000, 'ผู้ใช้รถเข็น ใช้จุดรับ-ส่งลานบน', 'ทางเข้าเสมอพื้น ไม่มีบันได']]) {
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.86), new THREE.MeshBasicMaterial({side: THREE.DoubleSide, map: board(1150, 430, x => {
+      x.fillStyle = '#1f5fae'; x.fillRect(0, 0, 1150, 430); x.strokeStyle = '#fff'; x.lineWidth = 10; x.strokeRect(16, 16, 1118, 398); x.fillStyle = '#fff';
+      x.font = '600 108' + F; x.fillText(one, 575, 160, 1050); x.font = '500 88' + F; x.fillText(two, 575, 310, 1050);
+    })}));
+    s.rotation.y = r; s.position.set(px, py, pz); scene.add(s);
+  }
+  a.rotation.y = Math.PI / 2; a.position.set(18.215, 2.1, -2.8); scene.add(a);
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.3), new THREE.MeshBasicMaterial({transparent: true, depthWrite: false, map: board(880, 260, x => {
+    x.fillStyle = '#f2b705'; x.font = '600 150' + F; x.fillText('รับ-ส่งผู้ป่วย', 440, 140, 850);
+  })}));
+  g.rotation.set(-Math.PI / 2, 0, Math.PI / 2); g.position.set(20.55, 0.014, -3.35); scene.add(g);
+}
+{ // wheelchair mark on the disabled bay
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = c.height = 256; x.strokeStyle = x.fillStyle = '#fff'; x.lineWidth = 20; x.lineCap = x.lineJoin = 'round';
+  x.beginPath(); x.arc(110, 42, 20, 0, 7); x.fill();
+  x.beginPath(); x.moveTo(110, 82); x.lineTo(114, 142); x.lineTo(168, 142); x.lineTo(194, 206); x.lineTo(216, 198); x.stroke();
+  x.beginPath(); x.moveTo(112, 108); x.lineTo(158, 108); x.stroke();
+  x.beginPath(); x.arc(116, 172, 58, 0.35, 4.1); x.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const mark = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7), new THREE.MeshBasicMaterial({map: t, transparent: true, depthWrite: false}));
+  mark.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); mark.position.set(25.6, 0.012, -0.2); scene.add(mark);
+}
+{ // sign for the separate waiting place
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = 1200; c.height = 256;
+  x.fillStyle = '#8f4a00'; x.fillRect(0, 0, 1200, 256);
+  x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = '600 104px Anuphan, "Noto Sans Thai", sans-serif'; x.fillText('มีไข้ ไอ เจ็บคอ รอตรงนี้', 600, 92, 1140);
+  x.font = '500 68px Anuphan, "Noto Sans Thai", sans-serif'; x.fillText('สวมหน้ากาก ล้างมือ เจ้าหน้าที่จะออกมาตรวจ', 600, 198, 1140);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 0.576), new THREE.MeshBasicMaterial({map: t}));
+  sign.position.set(4.0, 1.52, 11.62); roof.add(sign);
+}
+{ // sign on the existing infectious-waste store
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = 900; c.height = 240;
+  x.fillStyle = '#b3261e'; x.fillRect(0, 0, 900, 240);
+  x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = '600 92px Anuphan, "Noto Sans Thai", sans-serif'; x.fillText('ที่พักรวม', 450, 70, 860); x.fillText('มูลฝอยติดเชื้อ', 450, 172, 860);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.4), new THREE.MeshBasicMaterial({map: t}));
+  sign.position.set(-6, 1.808, -20.17); scene.add(sign);
+}
+{ // the existing name wall
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = 1408; c.height = 384;
+  x.fillStyle = '#c9c4b8'; x.fillRect(0, 0, 1408, 384);
+  x.fillStyle = '#2d4f9e'; x.fillRect(118, 92, 64, 200); x.fillRect(50, 160, 200, 64);
+  x.fillStyle = '#26396b'; x.textBaseline = 'middle';
+  x.font = '600 104px Anuphan, "Noto Sans Thai", sans-serif'; x.fillText('โรงพยาบาลส่งเสริมสุขภาพตำบล', 290, 140, 1080);
+  x.font = '600 84px Anuphan, "Noto Sans Thai", sans-serif'; x.fillText('บ้านอีต่อง   ตำบลปิล๊อก', 290, 268, 1000);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 1.5), new THREE.MeshStandardMaterial({map: t, roughness: 0.9}));
+  wall.position.set(6.95, -2.4, 25.535); wall.receiveShadow = true; scene.add(wall);
+}
+{ // trees
+  const leaf = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({color: '#ffffff', roughness: 1, flatShading: true}), trees.length * 3);
+  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.11, 0.16, 1, 6), new THREE.MeshStandardMaterial({color: '#6d543f', roughness: 1}), trees.length);
+  const o = new THREE.Object3D(), col = new THREE.Color();
+  trees.forEach(([x, y, z, tall, s, a], i) => {
+    o.rotation.set(0, a, 0); o.position.set(x, z + tall * 0.25, -y); o.scale.set(1, tall * 0.5, 1); o.updateMatrix(); trunk.setMatrixAt(i, o.matrix);
+    for (let k = 0; k < 3; k++) {
+      const r = tall * (0.27 - k * 0.045) * s;
+      o.position.set(x + Math.cos(a + k * 2.1) * r * 0.4, z + tall * (0.52 + k * 0.17), -y + Math.sin(a + k * 2.1) * r * 0.4);
+      o.scale.set(r, r * 0.85, r); o.updateMatrix(); leaf.setMatrixAt(i * 3 + k, o.matrix);
+      leaf.setColorAt(i * 3 + k, col.setHSL(0.27 + (i % 5) * 0.008, 0.34, 0.27 + k * 0.045));
+    }
+  });
+  leaf.castShadow = trunk.castShadow = true; leaf.receiveShadow = true;
+  scene.add(leaf, trunk);
+}
+
+const views = {
+  'หน้าอาคาร': [[25, 5.2, 37], [10.2, 1.5, 4]],
+  'มุมสูง': [[46, 46, 62], [15.5, -1.5, 7]],
+  'มุมซ้าย': [[-17, 17, 36], [9.5, 0, 2]],
+  'จากถนน': [[-8, 2.6, 50], [7.5, -0.6, 14]],
+  'จากบน': [[15, 104, 6], [15, 0, 5.8]],
+  'ด้านหลัง': [[36, 27, -50], [9, 0, -17]],
+  'ประตูฉุกเฉิน': [[32.5, 4, 11], [17.8, 0.9, 2.2]],
+  'ทางลาด': [[29, 6, 23], [16.8, 0, 8.6]],
+  'จุดรับส่ง': [[23.6, 5.2, -12], [18.9, 0.9, -1.6]],
+  'โรงจอดรถ': [[12.5, 11, 17], [24.8, 0.2, -0.6]],
+  'ทางออกรับยา': [[9.2, 12.5, -10.5], [13.6, 0.2, -0.6]],
+  'ที่พักขยะ': [[-3.4, 4.6, -9.5], [-5.2, 0.6, -19.6]],
+  'ตู้แบตเตอรี่': [[-5.2, 5.2, -30.4], [1.6, 0.5, -34]],
+  'จุดรอแยกโรค': [[7.6, 2.8, 20.5], [4.3, 0, 11.2]],
+  'ผังห้อง': [[31, 25, 30], [9.6, -0.6, 0.6]]
+};
+function openRoom(name, x, y, z) {
+  const [title, size, items] = info[name], box = $('info');
+  $('info-name').textContent = title;
+  $('info-size').textContent = 'ประมาณ ' + size;
+  $('info-list').replaceChildren(...items.map(t => { const li = document.createElement('li'); li.textContent = t.replace('*', ''); if (t.endsWith('*')) li.className = 'std'; return li; }));
+  $('info-note').hidden = !items.some(t => t.endsWith('*'));
+  box.hidden = false; $('info-list').scrollTop = 0;
+  const base = z > -1 && !/^N[5789]/.test(name) ? 0 : -1, t = new THREE.Vector3(x, base + 0.4, -y), far = Math.max(1, 1.12 / cam.aspect);
+  if (innerWidth >= 700) { t.x += 1.4; t.z += 0.8; } else t.z += 1.5;
+  const p = new THREE.Vector3(1.2, 7.6, 6.6).multiplyScalar(Math.min(1.7, far)).add(t);
+  if (calm.matches) { cam.position.copy(p); ctl.target.copy(t); move = null; }
+  else move = {p0: cam.position.clone(), t0: ctl.target.clone(), p, t, at: performance.now()};
+}
+$('info-close').onclick = () => { $('info').hidden = true; };
+const tags = rooms.map(([name, x, y, z, out]) => {
+  const el = document.createElement('div');
+  el.textContent = name;
+  if (innerWidth < 700) el.className = "s";
+  if (info[name]) {
+    el.classList.add('tap'); el.tabIndex = 0; el.setAttribute('role', 'button');
+    el.onclick = () => openRoom(name, x, y, z);
+    el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openRoom(name, x, y, z); } };
+  }
+  $('labels').append(el);
+  return {el, name, out, at: new THREE.Vector3(x, z + 1.25, -y)};
+});
+let move = null;
+const state = {roof: false, names: true, tall: false, night: false, wires: false, esheet: false}; // roof: taken off
+function apply() {
+  for (const k of ['roof', 'names', 'tall', 'night', 'wires', 'esheet']) $(k).setAttribute('aria-pressed', state[k]);
+  roof.visible = !state.roof;
+  upper.visible = state.tall || !state.roof;
+  $('tall').hidden = !state.roof || state.esheet;
+  $('labels').hidden = !state.names || state.esheet;
+  $('ekey').hidden = !state.wires || state.esheet;
+  if (!state.roof) $('info').hidden = true;
+}
+function go(name, jump) {
+  const [p, t] = views[name].map(v => new THREE.Vector3(...v));
+  const far = Math.max(1, (name === 'จากบน' ? 1.0 : 1.12) / cam.aspect);
+  p.sub(t).multiplyScalar(far).add(t);
+  if (jump || calm.matches) { cam.position.copy(p); ctl.target.copy(t); move = null; }
+  else move = {p0: cam.position.clone(), t0: ctl.target.clone(), p, t, at: performance.now()};
+}
+for (const name of Object.keys(views)) {
+  const b = document.createElement('button');
+  b.textContent = name;
+  b.onclick = () => {
+    if ((name === 'ผังห้อง' || name === 'ห้องปรึกษา' || name === 'เซิร์ฟเวอร์' || name === 'ทางออกรับยา' || name === 'สำนักงาน') && !state.roof) $('roof').click();
+    go(name);
+  };
+  $('views').append(b);
+}
+$('roof').onclick = () => { state.roof = !state.roof; if (!state.roof) { state.wires = false; power.visible = false; } if (state.roof) state.names = true; apply(); };
+$('names').onclick = () => { state.names = !state.names; apply(); };
+const power = new THREE.Group(); // electrical points, drawn over the rooms
+{
+  const by = {};
+  for (const b of elec) (by[b[6]] ??= []).push(b);
+  for (const [color, list] of Object.entries(by)) {
+    const m = new THREE.InstancedMesh(cube, color === 'glow' ? new THREE.MeshBasicMaterial({color: 0xffe08a, transparent: true, opacity: 0.8}) : new THREE.MeshStandardMaterial({color, emissive: color, emissiveIntensity: 0.35, roughness: 0.7}), list.length);
+    list.forEach((b, i) => { m4.makeScale(b[1] - b[0], b[5] - b[4], b[3] - b[2]).setPosition((b[0] + b[1]) / 2, (b[4] + b[5]) / 2, -(b[2] + b[3]) / 2); m.setMatrixAt(i, m4); });
+    power.add(m);
+  }
+  power.visible = false; scene.add(power);
+}
+$('sheet').innerHTML = esheet;
+const title = [document.querySelector('h1').textContent, document.querySelector('header p').textContent];
+$('wires').onclick = () => {
+  state.wires = !state.wires; power.visible = state.wires;
+  if (state.wires) { if (!state.roof) $('roof').click(); go('ผังห้อง'); }
+  apply();
+};
+$('esheet').onclick = () => {
+  state.esheet = !state.esheet; $('sheet').hidden = !state.esheet; $('views').hidden = state.esheet;
+  document.body.classList.toggle('paper', state.esheet); $('info').hidden = true;
+  for (const k of ['roof', 'names', 'tall', 'night', 'wires']) $(k).hidden = state.esheet;
+  document.querySelector('h1').textContent = state.esheet ? 'แปลนไฟฟ้า หลังต่อเติม' : title[0];
+  document.querySelector('header p').textContent = state.esheet ? 'เลื่อนลงดูจำนวนอุปกรณ์และรายการวงจร (แบบร่าง ห้ามใช้ก่อสร้าง)' : title[1];
+  $('esheet').textContent = state.esheet ? 'กลับไปโมเดล' : 'แปลนไฟฟ้า';
+  apply();
+};
+let glow = null; // street light sources, made the first time night is chosen
+$('night').onclick = () => {
+  const on = state.night = !state.night;
+  if (on && !glow) {
+    glow = new THREE.Group();
+    for (const [x, y, z] of lamps) { const l = new THREE.PointLight(0xffd68a, 60, 17, 1.6); l.position.set(x, z, -y); glow.add(l); }
+    for (const [x, y, z] of [[19.6, -2.6, 2.6], [19.6, -0.7, 2.6], [9, -11.4, 1.3], [26.5, -1, 2.4], [26.5, 5, 2.4]]) { const l = new THREE.PointLight(0xfff0d0, 14, 9, 1.6); l.position.set(x, z, -y); glow.add(l); }
+    scene.add(glow);
+  }
+  if (glow) glow.visible = on;
+  sun.intensity = on ? 0.12 : 2.3; sun.color.set(on ? 0x9db8e8 : 0xfff1df);
+  sky.intensity = on ? 0.12 : 0.6; scene.environmentIntensity = on ? 0.07 : 0.42;
+  mat('lamp').emissiveIntensity = on ? 3 : 0.5;
+  document.body.classList.toggle('night', on);
+  apply();
+};
+$('tall').onclick = () => { state.tall = !state.tall; apply(); };
+ctl.addEventListener('start', () => { move = null; });
+
+function size() {
+  renderer.setSize(innerWidth, innerHeight);
+  cam.aspect = innerWidth / innerHeight;
+  cam.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.02, innerWidth, innerHeight);
+  cam.updateProjectionMatrix();
+}
+addEventListener('resize', size);
+size();
+go(new URLSearchParams(location.search).get('v') || 'มุมสูง', true);
+
+const v = new THREE.Vector3(), ray = new THREE.Ray(), hit = new THREE.Vector3();
+const solidBox = new THREE.Box3(new THREE.Vector3(0, -2, -10), new THREE.Vector3(18, 4.2, 10.5));
+function draw(now) {
+  if (move) {
+    const k = Math.min(1, (now - move.at) / 900), e = k * k * (3 - 2 * k);
+    cam.position.lerpVectors(move.p0, move.p, e);
+    ctl.target.lerpVectors(move.t0, move.t, e);
+    if (k >= 1) move = null;
+  }
+  ctl.update();
+  cam.updateMatrixWorld();
+  if (state.names) {
+    const used = [], top = document.querySelector('header').offsetHeight + 12, low = innerHeight - $('bar').offsetHeight - 6;
+    for (const t of tags.map(t => ({t, d: t.at.distanceTo(cam.position)})).sort((a, b) => a.d - b.d).map(q => q.t)) {
+      v.copy(t.at).project(cam);
+      const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight, w = (t.w ??= t.el.offsetWidth / 2 + 2);
+      let seen = true;
+      if (!state.roof) { // hide names that sit behind the building
+        ray.origin.copy(cam.position); ray.direction.copy(t.at).sub(cam.position).normalize();
+        const p = ray.intersectBox(solidBox, hit);
+        seen = !p || p.distanceTo(cam.position) > t.at.distanceTo(cam.position);
+      }
+      const ok = seen && v.z < 1 && (t.out || state.roof) && y > top && y < low && !used.some(u => Math.abs(u.x - x) < u.w + w && Math.abs(u.y - y) < (innerWidth < 700 ? 16 : 22));
+      t.el.style.visibility = ok ? 'visible' : 'hidden';
+      if (ok) { used.push({x, y, w}); t.el.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; }
+    }
+  }
+  renderer.render(scene, cam);
+}
+function frame(now) { requestAnimationFrame(frame); draw(now); }
+apply();
+$('msg').remove();
+if (!window.__still) requestAnimationFrame(frame);
+window.__draw = draw;
+</script>
+</body>
+</html>
