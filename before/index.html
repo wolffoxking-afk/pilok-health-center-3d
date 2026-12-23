@@ -38,7 +38,7 @@ header p{color:var(--ink)}
 #info li.std{font-weight:600}
 #info-note{padding-top:8px}
 #info-close{position:absolute;right:8px;top:8px}
-@media (max-width:700px){#info{left:12px;right:12px;width:auto;top:auto;bottom:calc(122px + env(safe-area-inset-bottom,0px));max-height:34%;padding:10px 14px}#info ul{font-size:14px;margin-top:4px}}
+@media (max-width:700px){#info{left:12px;right:12px;width:auto;top:auto;bottom:calc(var(--bar,122px) + 4px);max-height:34%;padding:10px 14px}#info ul{font-size:14px;margin-top:4px}}
 #sheet{position:fixed;left:0;right:0;top:0;bottom:0;display:grid;place-items:center;overflow:auto;padding:96px 16px 80px;background:#fff}
 #sheet[hidden],.row[hidden]{display:none}
 #svg{width:min(100%,calc((100vh - 180px)*1.27));background:#fff}
@@ -54,7 +54,7 @@ header,#bar{z-index:2}
 <div id="labels"></div>
 <header>
 <h1>รพ.สต. อาคารเดิม ก่อนต่อเติม</h1>
-<p>ลากเพื่อหมุน สองนิ้วเพื่อซูม กดแปลน 2 มิติเพื่อดูผังเดิม (ขนาดประมาณ ห้ามใช้ก่อสร้าง)</p>
+<p>ลากเพื่อหมุน สองนิ้วเพื่อซูม แตะจุดที่อยากรู้เพื่อดูชื่อ แตะชื่อห้องเพื่อดูรายละเอียด (แบบร่าง ห้ามใช้ก่อสร้าง)</p>
 <nav id="site"><a href="../">หน้าแรก</a><a href="../extension/">ดูแบบหลังต่อเติม</a></nav>
 </header>
 <section id="info" hidden aria-live="polite">
@@ -70,7 +70,7 @@ header,#bar{z-index:2}
 <div class="row" id="views"></div>
 <div class="row">
 <button id="roof" aria-pressed="false">เปิดหลังคา</button>
-<button id="names" aria-pressed="true">ป้ายชื่อ</button>
+<button id="names" aria-pressed="false">ป้ายทั้งหมด</button>
 <button id="tall" aria-pressed="false">ผนังเต็มความสูง</button>
 <button id="flat" aria-pressed="false">แปลน 2 มิติ</button>
 </div>
@@ -279,13 +279,14 @@ const tags = rooms.map(([name, x, y, z, out]) => {
   return {el, name, out, at: new THREE.Vector3(x, z + 1.25, -y)};
 });
 let move = null;
-const state = {roof: false, names: true, tall: false, flat: false}; // roof: taken off
+let picked = null; // the one name shown while the rest are off
+const state = {roof: false, names: false, tall: false, flat: false}; // roof: taken off
 function apply() {
   for (const k of ['roof', 'names', 'tall', 'flat']) $(k).setAttribute('aria-pressed', state[k]);
   roof.visible = !state.roof;
   upper.visible = state.tall || !state.roof;
   $('tall').hidden = !state.roof;
-  $('labels').hidden = !state.names || state.flat;
+  $('labels').hidden = state.flat;
   if (!state.roof) $('info').hidden = true;
 }
 function go(name, jump) {
@@ -305,8 +306,31 @@ for (const name of Object.keys(views)) {
   };
   $('views').append(b);
 }
-$('roof').onclick = () => { state.roof = !state.roof; if (state.roof) state.names = true; apply(); };
-$('names').onclick = () => { state.names = !state.names; apply(); };
+$('roof').onclick = () => { state.roof = !state.roof; picked = null; apply(); };
+$('names').onclick = () => { state.names = !state.names; picked = null; $('info').hidden = true; apply(); hideNames(); };
+function hideNames() { for (const t of tags) if (!state.names && t !== picked) t.el.style.visibility = 'hidden'; }
+{ // a tap that is not a drag shows the name nearest to it; the same tap again puts it away
+  const el = renderer.domElement; let down = null;
+  el.addEventListener('pointerdown', e => { down = down || !e.isPrimary ? null : {x: e.clientX, y: e.clientY, at: performance.now()}; });
+  el.addEventListener('pointercancel', () => { down = null; });
+  addEventListener('pointerup', e => {
+    const d = down; down = null;
+    if (!d || e.target !== el || state.names || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8 || performance.now() - d.at > 600) return;
+    let best = null, near = 130;
+    for (const t of tags) {
+      if (!(t.out || state.roof)) continue;
+      const q = t.at.clone().project(cam), x = (q.x + 1) / 2 * innerWidth, y = (1 - q.y) / 2 * innerHeight, g = Math.hypot(x - e.clientX, y - e.clientY);
+      if (q.z > 1 || g >= near) continue;
+      if (!state.roof) {
+        ray.origin.copy(cam.position); ray.direction.copy(t.at).sub(cam.position).normalize();
+        const p = ray.intersectBox(solidBox, hit);
+        if (p && p.distanceTo(cam.position) < t.at.distanceTo(cam.position)) continue;
+      }
+      near = g; best = t;
+    }
+    picked = best === picked ? null : best; $('info').hidden = true; hideNames();
+  });
+}
 $('svg').innerHTML = svg;
 $('flat').onclick = () => { state.flat = !state.flat; $('sheet').hidden = !state.flat; $('views').hidden = state.flat; $('info').hidden = true; for (const k of ['roof', 'names', 'tall']) $(k).disabled = state.flat; apply(); };
 $('tall').onclick = () => { state.tall = !state.tall; apply(); };
@@ -319,6 +343,7 @@ function size() {
   cam.updateProjectionMatrix();
 }
 addEventListener('resize', size);
+new ResizeObserver(() => document.documentElement.style.setProperty('--bar', $('bar').offsetHeight + 'px')).observe($('bar')); // keeps the room card above the buttons
 size();
 go(new URLSearchParams(location.search).get('v') || 'หน้าอาคาร', true);
 
@@ -333,9 +358,9 @@ function draw(now) {
   }
   ctl.update();
   cam.updateMatrixWorld();
-  if (state.names) {
+  if (state.names || picked) {
     const used = [], top = document.querySelector('header').offsetHeight + 12, low = innerHeight - $('bar').offsetHeight - 6;
-    for (const t of tags.map(t => ({t, d: t.at.distanceTo(cam.position)})).sort((a, b) => a.d - b.d).map(q => q.t)) {
+    for (const t of tags.map(t => ({t, d: t.at.distanceTo(cam.position)})).sort((a, b) => (b.t === picked) - (a.t === picked) || a.d - b.d).map(q => q.t)) {
       v.copy(t.at).project(cam);
       const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight, w = (t.w ??= t.el.offsetWidth / 2 + 2);
       let seen = true;
@@ -344,7 +369,7 @@ function draw(now) {
         const p = ray.intersectBox(solidBox, hit);
         seen = !p || p.distanceTo(cam.position) > t.at.distanceTo(cam.position);
       }
-      const ok = seen && v.z < 1 && (t.out || state.roof) && y > top && y < low && !used.some(u => Math.abs(u.x - x) < u.w + w && Math.abs(u.y - y) < (innerWidth < 700 ? 16 : 22));
+      const ok = (state.names || t === picked) && seen && v.z < 1 && (t.out || state.roof) && y > top && y < low && !used.some(u => Math.abs(u.x - x) < u.w + w && Math.abs(u.y - y) < (innerWidth < 700 ? 16 : 22));
       t.el.style.visibility = ok ? 'visible' : 'hidden';
       if (ok) { used.push({x, y, w}); t.el.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; }
     }
