@@ -92,6 +92,7 @@ button:disabled{opacity:.45;cursor:default}
 <button id="tall" aria-pressed="false">ผนังเต็มความสูง</button>
 <button id="night" aria-pressed="false">กลางคืน</button>
 <button id="wires" aria-pressed="false">จุดไฟฟ้า</button>
+<button id="flat" aria-pressed="false">แปลน 2 มิติ</button>
 <button id="esheet" aria-pressed="false">แปลนไฟฟ้า</button>
 </div>
 </div>
@@ -100,7 +101,7 @@ button:disabled{opacity:.45;cursor:default}
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {boxes, slopes, rooms, faces, shell, trees, land, info, lamps, elec, esheet} from './plan.js';
+import {boxes, slopes, rooms, faces, shell, trees, land, info, lamps, elec, esheet, plan2d} from './plan.js';
 
 const $ = id => document.getElementById(id);
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
@@ -377,14 +378,15 @@ const tags = rooms.map(([name, x, y, z, out]) => {
 });
 let move = null;
 let picked = null; // the one name shown while the rest are off
-const state = {roof: false, names: false, tall: false, night: false, wires: false, esheet: false}; // roof: taken off
+const state = {roof: false, names: false, tall: false, night: false, wires: false, flat: false, esheet: false}; // roof: taken off
 function apply() {
-  for (const k of ['roof', 'names', 'tall', 'night', 'wires', 'esheet']) $(k).setAttribute('aria-pressed', state[k]);
+  for (const k of ['roof', 'names', 'tall', 'night', 'wires', 'flat', 'esheet']) $(k).setAttribute('aria-pressed', state[k]);
   roof.visible = !state.roof;
   upper.visible = state.tall || !state.roof;
-  $('tall').hidden = !state.roof || state.esheet;
-  $('labels').hidden = state.esheet;
-  $('ekey').hidden = !state.wires || state.esheet;
+  const sheet = state.flat || state.esheet;
+  $('tall').hidden = !state.roof || sheet;
+  $('labels').hidden = sheet;
+  $('ekey').hidden = !state.wires || sheet;
   if (!state.roof) $('info').hidden = true;
 }
 function go(name, jump) {
@@ -439,22 +441,29 @@ const power = new THREE.Group(); // electrical points, drawn over the rooms
   }
   power.visible = false; scene.add(power);
 }
-$('sheet').innerHTML = esheet;
 const title = [document.querySelector('h1').textContent, document.querySelector('header p').textContent];
 $('wires').onclick = () => {
   state.wires = !state.wires; power.visible = state.wires;
   if (state.wires) { if (!state.roof) $('roof').click(); go('ผังห้อง'); }
   apply();
 };
-$('esheet').onclick = () => {
-  state.esheet = !state.esheet; $('sheet').hidden = !state.esheet; $('views').hidden = state.esheet;
-  document.body.classList.toggle('paper', state.esheet); $('info').hidden = true;
-  for (const k of ['roof', 'names', 'tall', 'night', 'wires']) $(k).hidden = state.esheet;
-  document.querySelector('h1').textContent = state.esheet ? 'แปลนไฟฟ้า หลังต่อเติม' : title[0];
-  document.querySelector('header p').textContent = state.esheet ? 'เลื่อนลงดูจำนวนอุปกรณ์และรายการวงจร (แบบร่าง ห้ามใช้ก่อสร้าง)' : title[1];
-  $('esheet').textContent = state.esheet ? 'กลับไปโมเดล' : 'แปลนไฟฟ้า';
-  apply();
+const sheets = {
+  flat: [plan2d, 'แปลน 2 มิติ', 'แปลน 2 มิติ หลังต่อเติม', 'ผนังเดิมสีเข้ม ผนังใหม่สีส้ม บนมือถือเลื่อนซ้ายขวาได้ (แบบร่าง ห้ามใช้ก่อสร้าง)'],
+  esheet: [esheet, 'แปลนไฟฟ้า', 'แปลนไฟฟ้า หลังต่อเติม', 'เลื่อนลงดูจำนวนอุปกรณ์และรายการวงจร (แบบร่าง ห้ามใช้ก่อสร้าง)'],
 };
+function paper(kind) { // one sheet at a time; the same button again goes back to the model
+  const on = !state[kind];
+  for (const k in sheets) { state[k] = on && k === kind; $(k).textContent = state[k] ? 'กลับไปโมเดล' : sheets[k][1]; }
+  if (on) { $('sheet').innerHTML = sheets[kind][0]; $('sheet').scrollTop = 0; }
+  $('sheet').hidden = !on; $('views').hidden = on;
+  document.body.classList.toggle('paper', on); $('info').hidden = true;
+  for (const k of ['roof', 'names', 'tall', 'night', 'wires']) $(k).hidden = on;
+  document.querySelector('h1').textContent = on ? sheets[kind][2] : title[0];
+  document.querySelector('header p').textContent = on ? sheets[kind][3] : title[1];
+  $('sheet').style.paddingTop = document.querySelector('header').offsetHeight + 16 + 'px';
+  apply();
+}
+for (const k in sheets) $(k).onclick = () => paper(k);
 let glow = null; // street light sources, made the first time night is chosen
 $('night').onclick = () => {
   const on = state.night = !state.night;
